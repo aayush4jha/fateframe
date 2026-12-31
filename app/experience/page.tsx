@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { toPng } from "html-to-image";
-import { ArrowLeft, Download, User, UserX, Camera, CameraOff } from "lucide-react";
+import { toPng, toBlob } from "html-to-image";
+import { ArrowLeft, Download, User, UserX, Camera, CameraOff, ShieldAlert } from "lucide-react";
 import ScanOverlay from "@/components/ScanOverlay";
 import PosterCanvas from "@/components/PosterCanvas";
 import ShareBar from "@/components/ShareBar";
@@ -56,11 +56,12 @@ export default function Experience() {
       }
       track.cameraAllowed();
       setCameraError(null);
-      beginScan(true);
+      beginScan();
     } catch (e) {
       track.cameraDenied();
-      setCameraError("Camera unavailable — don't worry, your 2027 is still here.");
-      beginScan(false);
+      setCameraError(
+        "Camera access is needed to reveal your 2027. Allow camera access in your browser and try again."
+      );
     }
   }, []);
 
@@ -86,7 +87,7 @@ export default function Experience() {
   const [countdown, setCountdown] = useState<number | null>(null);
 
   const beginScan = useCallback(
-    (hasCamera: boolean) => {
+    () => {
       setStage("scanning");
       startedAt.current = Date.now();
 
@@ -118,10 +119,8 @@ export default function Experience() {
 
       // Capture selfie near end of scan, then reveal
       setTimeout(() => {
-        if (hasCamera) {
-          const dataUrl = captureSelfie();
-          if (dataUrl) setSelfie(dataUrl);
-        }
+        const dataUrl = captureSelfie();
+        if (dataUrl) setSelfie(dataUrl);
       }, 5500);
 
       setTimeout(() => {
@@ -142,10 +141,17 @@ export default function Experience() {
     setTimeout(() => startCamera(), 400);
   }, [startCamera]);
 
-  const skipCamera = useCallback(() => {
-    track.cameraDenied();
-    beginScan(false);
-  }, [beginScan]);
+  const retryCamera = useCallback(() => {
+    setCameraError(null);
+    startCamera();
+  }, [startCamera]);
+
+  const rasterisePoster = async (): Promise<Blob | null> => {
+    const node = posterRef.current;
+    if (!node) return null;
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)));
+    return await toBlob(node, { pixelRatio: 2, cacheBust: true, backgroundColor: "#05030d" });
+  };
 
   const exportPoster = async (nextWithFace: boolean, nextFormat: "story" | "square") => {
     if (!prediction) return;
@@ -154,15 +160,12 @@ export default function Experience() {
     track.exportClick(prediction.id, nextWithFace, nextFormat);
     setExporting(true);
 
-    // Wait a frame so PosterCanvas re-renders with new props
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)));
-
     try {
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)));
       const node = posterRef.current;
       if (!node) throw new Error("no-node");
-      const pixelRatio = nextFormat === "story" ? 2 : 2; // 540 -> 1080
       const dataUrl = await toPng(node, {
-        pixelRatio,
+        pixelRatio: 2,
         cacheBust: true,
         backgroundColor: "#05030d",
       });
@@ -211,17 +214,12 @@ export default function Experience() {
               Ready to <span className="gold-text italic">meet</span> your 2027?
             </h2>
             <p className="text-violet-100/75 mb-8 leading-relaxed">
-              We'll open your front-facing camera and run a short cinematic scan.
+              We&apos;ll open your front-facing camera for a short cinematic scan.
               Nothing is uploaded — your photo stays on your device.
             </p>
-            <div className="flex flex-col gap-3 w-full sm:w-auto">
-              <button onClick={beginExperience} className="btn-primary">
-                <Camera className="w-5 h-5" /> OPEN CAMERA
-              </button>
-              <button onClick={skipCamera} className="btn-secondary">
-                <CameraOff className="w-4 h-4" /> Reveal without camera
-              </button>
-            </div>
+            <button onClick={beginExperience} className="btn-primary">
+              <Camera className="w-5 h-5" /> OPEN CAMERA
+            </button>
           </motion.section>
         )}
 
@@ -246,14 +244,19 @@ export default function Experience() {
                   style={{ transform: "scaleX(-1)" }}
                 />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center px-6">
-                    <CameraOff className="w-10 h-10 mx-auto mb-3 text-violet-300" />
-                    <p className="text-violet-100/80 text-sm">{cameraError}</p>
+                <div className="absolute inset-0 flex items-center justify-center bg-midnight-900">
+                  <div className="text-center px-6 max-w-xs">
+                    <ShieldAlert className="w-10 h-10 mx-auto mb-3 text-gold-400" />
+                    <p className="text-violet-100/85 text-sm mb-5 leading-relaxed">
+                      {cameraError}
+                    </p>
+                    <button onClick={retryCamera} className="btn-primary text-xs">
+                      <Camera className="w-4 h-4" /> ALLOW CAMERA
+                    </button>
                   </div>
                 </div>
               )}
-              {stage === "scanning" && (
+              {stage === "scanning" && !cameraError && (
                 <ScanOverlay message={MESSAGES[scanMsgIdx]} countdown={countdown} />
               )}
             </div>
@@ -278,8 +281,8 @@ export default function Experience() {
               withFace={withFace}
               format={format}
               onExport={exportPoster}
+              rasterisePoster={rasterisePoster}
               posterRef={posterRef}
-              posterUrl={posterUrl}
             />
           </motion.section>
         )}
@@ -295,8 +298,8 @@ function RevealView({
   withFace,
   format,
   onExport,
+  rasterisePoster,
   posterRef,
-  posterUrl,
 }: {
   prediction: Prediction;
   selfie: string | null;
@@ -304,8 +307,8 @@ function RevealView({
   withFace: boolean;
   format: "story" | "square";
   onExport: (withFace: boolean, format: "story" | "square") => void;
+  rasterisePoster: () => Promise<Blob | null>;
   posterRef: React.RefObject<HTMLDivElement>;
-  posterUrl: string | null;
 }) {
   return (
     <div className="grid md:grid-cols-[1fr_auto] gap-8 items-start">
@@ -444,7 +447,7 @@ function RevealView({
           <div className="text-xs uppercase tracking-[0.25em] text-violet-200/70 pt-2">
             Share Everywhere
           </div>
-          <ShareBar archetypeId={prediction.id} posterUrl={posterUrl} />
+          <ShareBar archetypeId={prediction.id} rasterisePoster={rasterisePoster} />
         </motion.div>
       </div>
 
