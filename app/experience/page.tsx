@@ -9,6 +9,7 @@ import ScanOverlay from "@/components/ScanOverlay";
 import PosterCanvas from "@/components/PosterCanvas";
 import ShareBar from "@/components/ShareBar";
 import { generatePrediction, type Prediction } from "@/lib/predictions";
+import { computeFaceSeedFromCanvas } from "@/lib/face-seed";
 import { track } from "@/lib/analytics";
 
 type Stage = "intro" | "camera" | "scanning" | "reveal";
@@ -65,7 +66,7 @@ export default function Experience() {
     }
   }, []);
 
-  const captureSelfie = useCallback(() => {
+  const captureSelfie = useCallback((): { dataUrl: string; seed: string } | null => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return null;
     const canvas = document.createElement("canvas");
@@ -80,7 +81,9 @@ export default function Experience() {
     ctx.translate(size, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(video, sx, sy, size, size, 0, 0, size, size);
-    return canvas.toDataURL("image/jpeg", 0.9);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    const seed = computeFaceSeedFromCanvas(canvas);
+    return { dataUrl, seed };
   }, []);
 
   const [scanMsgIdx, setScanMsgIdx] = useState(0);
@@ -117,14 +120,21 @@ export default function Experience() {
         }, 1000);
       }, 2400);
 
-      // Capture selfie near end of scan, then reveal
+      // Capture selfie and derive the deterministic seed, then reveal.
+      let capturedSeed: string | null = null;
       setTimeout(() => {
-        const dataUrl = captureSelfie();
-        if (dataUrl) setSelfie(dataUrl);
+        const result = captureSelfie();
+        if (result) {
+          setSelfie(result.dataUrl);
+          capturedSeed = result.seed;
+        }
       }, 5500);
 
       setTimeout(() => {
-        const p = generatePrediction(crypto.randomUUID());
+        // Face-derived seed so the same scan maps to the same archetype.
+        // Fallback to a random seed only if the capture failed.
+        const seed = capturedSeed ?? crypto.randomUUID();
+        const p = generatePrediction(seed);
         setPrediction(p);
         setStage("reveal");
         clearInterval(msgInt);
