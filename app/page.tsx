@@ -44,16 +44,6 @@ export default function Landing() {
           <Orb />
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass text-[0.65rem] sm:text-xs uppercase tracking-[0.25em] text-violet-200 mb-5 sm:mb-6"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse" />
-          Jan 1, 2027 · Live Globally
-        </motion.div>
-
         <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
