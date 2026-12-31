@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { toPng } from "html-to-image";
-import { ArrowLeft, Download, User, UserX, RotateCw, Camera, CameraOff } from "lucide-react";
+import { ArrowLeft, Download, User, UserX, Camera, CameraOff } from "lucide-react";
 import ScanOverlay from "@/components/ScanOverlay";
 import PosterCanvas from "@/components/PosterCanvas";
 import ShareBar from "@/components/ShareBar";
@@ -147,12 +147,6 @@ export default function Experience() {
     beginScan(false);
   }, [beginScan]);
 
-  const regenerate = () => {
-    const p = generatePrediction(crypto.randomUUID());
-    setPrediction(p);
-    setPosterUrl(null);
-  };
-
   const exportPoster = async (nextWithFace: boolean, nextFormat: "story" | "square") => {
     if (!prediction) return;
     setWithFace(nextWithFace);
@@ -284,7 +278,6 @@ export default function Experience() {
               withFace={withFace}
               format={format}
               onExport={exportPoster}
-              onRegenerate={regenerate}
               posterRef={posterRef}
               posterUrl={posterUrl}
             />
@@ -302,7 +295,6 @@ function RevealView({
   withFace,
   format,
   onExport,
-  onRegenerate,
   posterRef,
   posterUrl,
 }: {
@@ -312,7 +304,6 @@ function RevealView({
   withFace: boolean;
   format: "story" | "square";
   onExport: (withFace: boolean, format: "story" | "square") => void;
-  onRegenerate: () => void;
   posterRef: React.RefObject<HTMLDivElement>;
   posterUrl: string | null;
 }) {
@@ -398,21 +389,10 @@ function RevealView({
           <Facet label="Adventure" text={prediction.adventure} />
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
-          className="grid grid-cols-3 gap-3"
-        >
-          <Stat label="Lucky Color" value={prediction.luckyColor} swatch={prediction.luckyColorHex} />
-          <Stat label="Lucky Number" value={String(prediction.luckyNumber)} />
-          <Stat label="Element" value={prediction.element} />
-        </motion.div>
-
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.8 }}
+          transition={{ delay: 0.7 }}
           className="serif italic text-lg text-gold-300"
         >
           {prediction.oneLiner}
@@ -465,13 +445,6 @@ function RevealView({
             Share Everywhere
           </div>
           <ShareBar archetypeId={prediction.id} posterUrl={posterUrl} />
-
-          <button
-            onClick={onRegenerate}
-            className="w-full btn-secondary text-xs mt-2"
-          >
-            <RotateCw className="w-4 h-4" /> Try a different archetype
-          </button>
         </motion.div>
       </div>
 
@@ -521,21 +494,3 @@ function Facet({ label, text }: { label: string; text: string }) {
   );
 }
 
-function Stat({ label, value, swatch }: { label: string; value: string; swatch?: string }) {
-  return (
-    <div className="glass rounded-2xl p-3 text-center">
-      <div className="text-[0.6rem] uppercase tracking-[0.25em] text-violet-200/70 mb-1">
-        {label}
-      </div>
-      <div className="font-semibold text-violet-50 flex items-center justify-center gap-1.5 text-sm">
-        {swatch && (
-          <span
-            className="inline-block w-3 h-3 rounded-full"
-            style={{ background: swatch, boxShadow: `0 0 10px ${swatch}` }}
-          />
-        )}
-        {value}
-      </div>
-    </div>
-  );
-}

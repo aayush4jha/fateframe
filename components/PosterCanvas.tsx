@@ -10,17 +10,15 @@ type Props = {
   withFace: boolean;
 };
 
-// The poster is rendered as a real DOM node, then rasterised by html-to-image.
-// Dimensions: story 1080x1920, square 1080x1080. We render at a scaled-down
-// size (visually) but html-to-image will upscale via pixelRatio.
+// Rendered as a real DOM node, then rasterised by html-to-image at 2x pixel
+// density (540 → 1080 output).
 const PosterCanvas = forwardRef<HTMLDivElement, Props>(function PosterCanvas(
   { prediction, selfieDataUrl, format, withFace },
   ref
 ) {
   const isStory = format === "story";
-  const width = isStory ? 540 : 540;
+  const width = 540;
   const height = isStory ? 960 : 540;
-
   const [c1, c2] = prediction.gradient;
 
   return (
@@ -58,18 +56,18 @@ const PosterCanvas = forwardRef<HTMLDivElement, Props>(function PosterCanvas(
         }}
       />
 
-      {/* Header */}
+      {/* Header strip */}
       <div
         style={{
           position: "absolute",
-          top: isStory ? 48 : 32,
-          left: 40,
-          right: 40,
+          top: isStory ? 36 : 24,
+          left: 36,
+          right: 36,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           letterSpacing: "0.3em",
-          fontSize: 11,
+          fontSize: 10,
           color: "#c4b5fd",
           textTransform: "uppercase",
         }}
@@ -78,221 +76,28 @@ const PosterCanvas = forwardRef<HTMLDivElement, Props>(function PosterCanvas(
         <span>2027</span>
       </div>
 
-      {/* Selfie circle */}
-      {withFace && selfieDataUrl && (
-        <div
-          style={{
-            position: "absolute",
-            top: isStory ? 110 : 80,
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: isStory ? 200 : 150,
-            height: isStory ? 200 : 150,
-            borderRadius: "50%",
-            overflow: "hidden",
-            border: `3px solid ${prediction.accent}`,
-            boxShadow: `0 0 40px ${c1}aa, 0 0 80px ${c2}66`,
-          }}
-        >
-          <img
-            src={selfieDataUrl}
-            alt=""
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-        </div>
+      {isStory ? (
+        <StoryBody prediction={prediction} selfieDataUrl={selfieDataUrl} withFace={withFace} c1={c1} c2={c2} />
+      ) : (
+        <SquareBody prediction={prediction} selfieDataUrl={selfieDataUrl} withFace={withFace} c1={c1} c2={c2} />
       )}
-
-      {/* Archetype emblem (no face) */}
-      {!withFace && (
-        <div
-          style={{
-            position: "absolute",
-            top: isStory ? 110 : 80,
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: isStory ? 200 : 150,
-            height: isStory ? 200 : 150,
-            borderRadius: "50%",
-            background: `conic-gradient(from 0deg, ${c1}, ${c2}, ${c1})`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: `0 0 50px ${c1}cc, 0 0 100px ${c2}66`,
-          }}
-        >
-          <div
-            style={{
-              width: "72%",
-              height: "72%",
-              borderRadius: "50%",
-              background: "#05030d",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: isStory ? 80 : 60,
-              color: prediction.accent,
-            }}
-          >
-            {prediction.emoji}
-          </div>
-        </div>
-      )}
-
-      {/* Archetype label */}
-      <div
-        style={{
-          position: "absolute",
-          top: isStory ? 340 : 250,
-          left: 40,
-          right: 40,
-          textAlign: "center",
-          letterSpacing: "0.35em",
-          fontSize: 12,
-          color: prediction.accent,
-          textTransform: "uppercase",
-          fontWeight: 600,
-        }}
-      >
-        Your 2027 Archetype
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          top: isStory ? 370 : 275,
-          left: 24,
-          right: 24,
-          textAlign: "center",
-          fontFamily: "'Playfair Display', serif",
-          fontSize: isStory ? 36 : 28,
-          lineHeight: 1.1,
-          fontWeight: 700,
-          background: `linear-gradient(135deg, ${prediction.accent}, #fff)`,
-          WebkitBackgroundClip: "text",
-          backgroundClip: "text",
-          color: "transparent",
-          WebkitTextFillColor: "transparent",
-        }}
-      >
-        {prediction.archetype}
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          top: isStory ? 460 : 340,
-          left: 40,
-          right: 40,
-          textAlign: "center",
-          fontFamily: "'Playfair Display', serif",
-          fontStyle: "italic",
-          fontSize: isStory ? 20 : 15,
-          lineHeight: 1.3,
-          color: "#f5f3ff",
-          opacity: 0.95,
-        }}
-      >
-        &ldquo;{prediction.headline}&rdquo;
-      </div>
-
-      {/* Stat grid */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: isStory ? 200 : 110,
-          left: 40,
-          right: 40,
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr 1fr",
-          gap: 10,
-        }}
-      >
-        {[
-          { label: "Lucky Color", value: prediction.luckyColor, swatch: prediction.luckyColorHex },
-          { label: "Lucky Number", value: String(prediction.luckyNumber) },
-          { label: "Element", value: prediction.element },
-        ].map((s) => (
-          <div
-            key={s.label}
-            style={{
-              background: "rgba(255,255,255,0.05)",
-              border: "1px solid rgba(255,255,255,0.12)",
-              borderRadius: 12,
-              padding: "10px 8px",
-              textAlign: "center",
-            }}
-          >
-            <div
-              style={{
-                fontSize: 9,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: "#c4b5fd",
-                marginBottom: 4,
-              }}
-            >
-              {s.label}
-            </div>
-            <div
-              style={{
-                fontSize: isStory ? 14 : 12,
-                fontWeight: 700,
-                color: "#fff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-              }}
-            >
-              {s.swatch && (
-                <span
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: "50%",
-                    background: s.swatch,
-                    display: "inline-block",
-                  }}
-                />
-              )}
-              {s.value}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Tagline */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: isStory ? 120 : 65,
-          left: 40,
-          right: 40,
-          textAlign: "center",
-          fontSize: isStory ? 13 : 11,
-          color: "rgba(245,243,255,0.75)",
-          lineHeight: 1.4,
-        }}
-      >
-        {prediction.oneLiner}
-      </div>
 
       {/* Footer brand strip */}
       <div
         style={{
           position: "absolute",
-          bottom: 40,
-          left: 40,
-          right: 40,
+          bottom: isStory ? 28 : 20,
+          left: 36,
+          right: 36,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           letterSpacing: "0.3em",
-          fontSize: 10,
+          fontSize: 9,
           textTransform: "uppercase",
           color: prediction.accent,
           borderTop: `1px solid ${prediction.accent}44`,
-          paddingTop: 14,
+          paddingTop: 10,
           fontWeight: 600,
         }}
       >
@@ -301,6 +106,292 @@ const PosterCanvas = forwardRef<HTMLDivElement, Props>(function PosterCanvas(
       </div>
     </div>
   );
+});
+
+function StoryBody({
+  prediction,
+  selfieDataUrl,
+  withFace,
+  c1,
+  c2,
+}: {
+  prediction: Prediction;
+  selfieDataUrl: string | null;
+  withFace: boolean;
+  c1: string;
+  c2: string;
+}) {
+  return (
+    <>
+      {/* Photo / emblem */}
+      <Portrait
+        size={180}
+        top={88}
+        selfieDataUrl={selfieDataUrl}
+        withFace={withFace}
+        accent={prediction.accent}
+        emoji={prediction.emoji}
+        c1={c1}
+        c2={c2}
+      />
+
+      {/* Archetype */}
+      <div style={labelStyle(290)}>Your 2027 Archetype</div>
+      <div style={archetypeStyle(314, 30)}>{prediction.archetype}</div>
+
+      {/* Headline quote */}
+      <div
+        style={{
+          position: "absolute",
+          top: 388,
+          left: 32,
+          right: 32,
+          textAlign: "center",
+          fontFamily: "'Playfair Display', serif",
+          fontStyle: "italic",
+          fontSize: 19,
+          lineHeight: 1.3,
+          color: "#f5f3ff",
+          opacity: 0.95,
+        }}
+      >
+        &ldquo;{prediction.headline}&rdquo;
+      </div>
+
+      {/* Career / Love / Adventure */}
+      <div
+        style={{
+          position: "absolute",
+          top: 490,
+          left: 32,
+          right: 32,
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+        }}
+      >
+        <Facet label="Career" text={prediction.career} accent={prediction.accent} />
+        <Facet label="Love" text={prediction.love} accent={prediction.accent} />
+        <Facet label="Adventure" text={prediction.adventure} accent={prediction.accent} />
+      </div>
+
+      {/* Tagline */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: 78,
+          left: 36,
+          right: 36,
+          textAlign: "center",
+          fontFamily: "'Playfair Display', serif",
+          fontStyle: "italic",
+          fontSize: 14,
+          color: prediction.accent,
+          lineHeight: 1.4,
+        }}
+      >
+        {prediction.oneLiner}
+      </div>
+    </>
+  );
+}
+
+function SquareBody({
+  prediction,
+  selfieDataUrl,
+  withFace,
+  c1,
+  c2,
+}: {
+  prediction: Prediction;
+  selfieDataUrl: string | null;
+  withFace: boolean;
+  c1: string;
+  c2: string;
+}) {
+  return (
+    <>
+      <Portrait
+        size={120}
+        top={58}
+        selfieDataUrl={selfieDataUrl}
+        withFace={withFace}
+        accent={prediction.accent}
+        emoji={prediction.emoji}
+        c1={c1}
+        c2={c2}
+      />
+
+      <div style={labelStyle(192)}>Your 2027 Archetype</div>
+      <div style={archetypeStyle(212, 22)}>{prediction.archetype}</div>
+
+      <div
+        style={{
+          position: "absolute",
+          top: 262,
+          left: 28,
+          right: 28,
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+        }}
+      >
+        <Facet label="Career" text={prediction.career} accent={prediction.accent} compact />
+        <Facet label="Love" text={prediction.love} accent={prediction.accent} compact />
+        <Facet label="Adventure" text={prediction.adventure} accent={prediction.accent} compact />
+      </div>
+    </>
+  );
+}
+
+function Portrait({
+  size,
+  top,
+  selfieDataUrl,
+  withFace,
+  accent,
+  emoji,
+  c1,
+  c2,
+}: {
+  size: number;
+  top: number;
+  selfieDataUrl: string | null;
+  withFace: boolean;
+  accent: string;
+  emoji: string;
+  c1: string;
+  c2: string;
+}) {
+  const shell: React.CSSProperties = {
+    position: "absolute",
+    top,
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: size,
+    height: size,
+    borderRadius: "50%",
+    overflow: "hidden",
+    border: `3px solid ${accent}`,
+    boxShadow: `0 0 36px ${c1}aa, 0 0 72px ${c2}66`,
+  };
+  if (withFace && selfieDataUrl) {
+    return (
+      <div style={shell}>
+        <img src={selfieDataUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </div>
+    );
+  }
+  return (
+    <div
+      style={{
+        ...shell,
+        border: "none",
+        background: `conic-gradient(from 0deg, ${c1}, ${c2}, ${c1})`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <div
+        style={{
+          width: "72%",
+          height: "72%",
+          borderRadius: "50%",
+          background: "#05030d",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: size * 0.4,
+          color: accent,
+        }}
+      >
+        {emoji}
+      </div>
+    </div>
+  );
+}
+
+function Facet({
+  label,
+  text,
+  accent,
+  compact,
+}: {
+  label: string;
+  text: string;
+  accent: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        background: "rgba(255,255,255,0.05)",
+        border: "1px solid rgba(255,255,255,0.12)",
+        borderRadius: 14,
+        padding: compact ? "8px 12px" : "10px 14px",
+        display: "flex",
+        alignItems: "flex-start",
+        gap: 10,
+      }}
+    >
+      <div
+        style={{
+          flexShrink: 0,
+          minWidth: compact ? 56 : 72,
+          fontSize: compact ? 8 : 9,
+          letterSpacing: "0.2em",
+          textTransform: "uppercase",
+          fontWeight: 700,
+          color: accent,
+          lineHeight: 1.6,
+          paddingTop: 1,
+        }}
+      >
+        {label}
+      </div>
+      <div
+        style={{
+          fontSize: compact ? 10 : 12,
+          lineHeight: 1.4,
+          color: "#f5f3ff",
+          opacity: 0.95,
+        }}
+      >
+        {text}
+      </div>
+    </div>
+  );
+}
+
+const labelStyle = (top: number): React.CSSProperties => ({
+  position: "absolute",
+  top,
+  left: 32,
+  right: 32,
+  textAlign: "center",
+  letterSpacing: "0.3em",
+  fontSize: 10,
+  color: "#c4b5fd",
+  textTransform: "uppercase",
+  fontWeight: 600,
+});
+
+const archetypeStyle = (top: number, fontSize: number): React.CSSProperties => ({
+  position: "absolute",
+  top,
+  left: 24,
+  right: 24,
+  textAlign: "center",
+  fontFamily: "'Playfair Display', serif",
+  fontSize,
+  lineHeight: 1.1,
+  fontWeight: 700,
+  background: "linear-gradient(135deg, #fff, #f0d070)",
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  WebkitTextFillColor: "transparent",
 });
 
 export default PosterCanvas;

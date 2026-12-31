@@ -7,43 +7,13 @@ export type Prediction = {
   career: string;
   love: string;
   adventure: string;
-  luckyColor: string;
-  luckyColorHex: string;
-  luckyNumber: number;
-  element: string;
   oneLiner: string;
   gradient: [string, string];
   accent: string;
   emoji: string;
 };
 
-const colors = [
-  { name: "Cosmic Violet", hex: "#8b5cf6" },
-  { name: "Molten Gold", hex: "#d4af37" },
-  { name: "Aurora Pink", hex: "#ec4899" },
-  { name: "Midnight Blue", hex: "#3b82f6" },
-  { name: "Emerald Fire", hex: "#10b981" },
-  { name: "Crimson Red", hex: "#ef4444" },
-  { name: "Silver Frost", hex: "#cbd5e1" },
-  { name: "Sunset Orange", hex: "#f97316" },
-  { name: "Deep Teal", hex: "#14b8a6" },
-  { name: "Royal Indigo", hex: "#6366f1" },
-];
-
-const elements = ["Fire", "Water", "Star", "Moon", "Sun", "Lightning", "Mountain", "Ocean", "Wind", "Crystal"];
-
-const base = (p: Omit<Prediction, "luckyColor" | "luckyColorHex" | "luckyNumber" | "element">): Prediction => {
-  const c = colors[Math.floor(Math.random() * colors.length)];
-  return {
-    ...p,
-    luckyColor: c.name,
-    luckyColorHex: c.hex,
-    luckyNumber: Math.floor(Math.random() * 98) + 1,
-    element: elements[Math.floor(Math.random() * elements.length)],
-  };
-};
-
-const ARCHETYPES: Omit<Prediction, "luckyColor" | "luckyColorHex" | "luckyNumber" | "element">[] = [
+const ARCHETYPES: Prediction[] = [
   {
     id: "money-magnet",
     archetype: "THE MONEY MAGNET",
@@ -615,12 +585,11 @@ export function generatePrediction(seed?: string): Prediction {
   const idx = seed
     ? Math.abs(hash(seed)) % ARCHETYPES.length
     : Math.floor(Math.random() * ARCHETYPES.length);
-  return base(ARCHETYPES[idx]);
+  return ARCHETYPES[idx];
 }
 
 export function getPredictionById(id: string): Prediction | null {
-  const match = ARCHETYPES.find((a) => a.id === id);
-  return match ? base(match) : null;
+  return ARCHETYPES.find((a) => a.id === id) ?? null;
 }
 
 function hash(s: string): number {
