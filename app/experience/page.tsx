@@ -270,9 +270,6 @@ export default function Experience() {
                 <ScanOverlay message={MESSAGES[scanMsgIdx]} countdown={countdown} />
               )}
             </div>
-            <p className="text-center text-xs text-violet-200/50 tracking-[0.2em] mt-4 uppercase">
-              For entertainment only
-            </p>
           </motion.section>
         )}
 

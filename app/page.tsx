@@ -4,7 +4,6 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { useEffect } from "react";
 import { ArrowRight, Sparkles, Camera } from "lucide-react";
-import LiveCounter from "@/components/LiveCounter";
 import Orb from "@/components/Orb";
 import { track } from "@/lib/analytics";
 
@@ -80,7 +79,7 @@ export default function Landing() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.8 }}
-          className="flex flex-col items-center gap-4 mb-10 sm:mb-14"
+          className="flex flex-col items-center gap-4"
         >
           <Link href="/experience" className="btn-primary text-sm sm:text-base">
             <Camera className="w-5 h-5" />
@@ -88,22 +87,12 @@ export default function Landing() {
             <ArrowRight className="w-5 h-5" />
           </Link>
           <span className="text-xs text-violet-200/50 tracking-wider">
-            No sign-up · No data stored · ~20 seconds
+            No sign-up · ~20 seconds
           </span>
         </motion.div>
-
-        <LiveCounter />
       </div>
 
-      <motion.footer
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1, delay: 1 }}
-        className="w-full max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3 text-[0.65rem] sm:text-xs uppercase tracking-[0.25em] text-violet-200/40"
-      >
-        <span>For Entertainment Only · Not a Real Prediction</span>
-        <span>© FATEFRAME 2027</span>
-      </motion.footer>
+      <div className="h-6" aria-hidden />
     </main>
   );
 }
